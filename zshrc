@@ -377,11 +377,14 @@ eval "$(~/.local/bin/mise activate zsh)"
 export PATH="/home/dps0340/programming/POL-POM-4:$PATH"
 
 # OpenSSH client tools (ssh, scp, sftp, ssh-keygen ...) come from Homebrew
-# OpenSSH 10.6+. The post-quantum sshd hosts accept only ML-KEM key exchange
-# and ML-DSA keys, which /usr/bin/ssh does not support.
-export PATH="/opt/homebrew/opt/openssh/bin:$PATH"
-# Workaround for ssh hostname duplication on macos (was /usr/bin/ssh before 2026-12-03)
-alias ssh="/opt/homebrew/opt/openssh/bin/ssh"
+# OpenSSH 10.6+ on macOS. The post-quantum sshd hosts accept only ML-KEM key
+# exchange and ML-DSA keys, which macOS /usr/bin/ssh does not support.
+# Linux uses the distro OpenSSH (10.6+) from PATH.
+if [[ -x /opt/homebrew/opt/openssh/bin/ssh ]]; then
+    export PATH="/opt/homebrew/opt/openssh/bin:$PATH"
+    # Workaround for ssh hostname duplication on macos (was /usr/bin/ssh before 2026-12-03)
+    alias ssh="/opt/homebrew/opt/openssh/bin/ssh"
+fi
 
 export HISTTIMEFORMAT="%F %T -- "
 
