@@ -51,13 +51,27 @@ mount_drive() (
 
     if ! "$rclone_bin" mount "google-drive:$remote_path" "$mount_dir" \
         "${mount_options[@]}" "$@" 9>&-; then
+        # An expired or revoked refresh token fails every mount the same way.
+        if tail -n 5 -- "$log_file" | grep -Fq 'invalid_grant'; then
+            exit 2
+        fi
         printf 'rclone: failed to mount %s; see %s\n' "$mount_dir" "$log_file" >&2
         exit 1
     fi
 )
 
 status=0
-mount_drive pdf "$HOME/pdf" pdf || status=1
-mount_drive paper "$HOME/paper" paper || status=1
-mount_drive auth "$HOME/.ssh/remote" ssh-remote --umask 077 || status=1
+run_mount() {
+    local rc=0
+    mount_drive "$@" || rc=$?
+    if (( rc == 2 )); then
+        printf 'rclone: Google Drive authorization expired; run: rclone config reconnect google-drive:\n' >&2
+        exit 1
+    fi
+    (( rc == 0 )) || status=1
+}
+
+run_mount pdf "$HOME/pdf" pdf
+run_mount paper "$HOME/paper" paper
+run_mount auth "$HOME/.ssh/remote" ssh-remote --umask 077
 exit "$status"
