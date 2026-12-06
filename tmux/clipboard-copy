@@ -1,0 +1,11 @@
+#!/bin/sh
+# Puts what tmux copies, on stdin, on the desktop clipboard. tmux pipes a
+# copy made with nothing selected (Enter or y in copy mode) as empty input,
+# and that must not wipe what the clipboard already holds.
+#
+# The x keeps the trailing newlines that $(...) would strip from a copied
+# line.
+text=$(cat; printf x)
+text=${text%x}
+[ -n "$text" ] || exit 0
+printf %s "$text" | xclip -i -selection clipboard
